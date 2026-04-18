@@ -1,16 +1,14 @@
-import { renderOverlay, removeOverlay } from "./overlay";
+import { renderInPopup } from "./overlay";
 import {
-  buildCardSelector,
-  extractTitleFromCard,
-  diagnoseSelectorHealth,
+  buildPopupSelector,
+  extractTitleFromPopup,
   CURRENT_CONFIG,
 } from "./selectors";
 import type { BgMessage, BgResponse, OverlayData, UserSettings } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
 
 let settings: UserSettings = DEFAULT_SETTINGS;
-let hoverTimer: ReturnType<typeof setTimeout> | null = null;
-let currentCard: HTMLElement | null = null;
+let pendingTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function loadSettings() {
   chrome.runtime.sendMessage({ type: "GET_SETTINGS" } satisfies BgMessage, (res: BgResponse) => {
@@ -18,62 +16,59 @@ export function loadSettings() {
   });
 }
 
-export async function fetchAndShow(card: HTMLElement) {
-  const title = extractTitleFromCard(card, CURRENT_CONFIG);
+export function isNetflixPopup(el: HTMLElement): boolean {
+  const sel = buildPopupSelector(CURRENT_CONFIG);
+  return el.matches(sel);
+}
+
+export function handlePopup(popup: HTMLElement) {
+  if (popup.dataset.tmdbInjected) return;
+
+  // Netflix 팝업이 DOM에 붙은 직후엔 타이틀이 아직 렌더링되지 않을 수 있으므로 짧게 대기
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(() => {
+    if (document.contains(popup)) injectWidget(popup);
+  }, 300);
+}
+
+export async function injectWidget(popup: HTMLElement) {
+  const title = extractTitleFromPopup(popup, CURRENT_CONFIG);
   if (!title) return;
+
+  popup.dataset.tmdbInjected = "1";
 
   const msg: BgMessage = { type: "FETCH_TMDB", title };
   chrome.runtime.sendMessage(msg, (res: BgResponse) => {
     if (!res.success || !("data" in res)) return;
     if (!settings.enabled) return;
-    renderOverlay(card, res.data as OverlayData, settings);
+    if (!document.contains(popup)) return;
+    renderInPopup(popup, res.data as OverlayData, settings);
   });
 }
 
-export function onMouseEnter(e: MouseEvent) {
-  const card = e.currentTarget as HTMLElement;
-  if (currentCard === card) return;
-  currentCard = card;
-
-  if (hoverTimer) clearTimeout(hoverTimer);
-  hoverTimer = setTimeout(() => fetchAndShow(card), 400);
+export function checkForPopup(el: HTMLElement) {
+  if (isNetflixPopup(el)) {
+    handlePopup(el);
+    return;
+  }
+  // 추가된 노드 내부에 팝업이 있는지 확인
+  const sel = buildPopupSelector(CURRENT_CONFIG);
+  const inner = el.querySelector<HTMLElement>(sel);
+  if (inner) handlePopup(inner);
 }
 
-export function onMouseLeave() {
-  if (hoverTimer) clearTimeout(hoverTimer);
-  hoverTimer = null;
-  currentCard = null;
-  removeOverlay();
-}
+// Netflix는 SPA — 팝업을 동적으로 DOM에 추가/제거
+const observer = new MutationObserver((mutations) => {
+  for (const mutation of mutations) {
+    for (const node of Array.from(mutation.addedNodes)) {
+      if (node instanceof HTMLElement) checkForPopup(node);
+    }
+  }
+});
 
-export function attachListeners(card: HTMLElement) {
-  if (card.dataset.tmdbBound) return;
-  card.dataset.tmdbBound = "1";
-  card.addEventListener("mouseenter", onMouseEnter);
-  card.addEventListener("mouseleave", onMouseLeave);
-}
-
-export function scanCards() {
-  document
-    .querySelectorAll<HTMLElement>(buildCardSelector(CURRENT_CONFIG))
-    .forEach(attachListeners);
-}
-
-// MutationObserver: Netflix는 SPA — DOM이 지속적으로 변경됨
-const observer = new MutationObserver(() => scanCards());
 observer.observe(document.body, { childList: true, subtree: true });
 
-// 셀렉터 동작 진단 (콘솔 경고)
-const health = diagnoseSelectorHealth(CURRENT_CONFIG);
-if (!health.working) {
-  console.warn(
-    `[Netflix TMDB] 셀렉터 버전 ${health.version}이 카드를 찾지 못했습니다. ` +
-    "Netflix DOM이 변경되었을 수 있습니다. selectors.ts를 업데이트하세요."
-  );
-}
-
 loadSettings();
-scanCards();
 
 chrome.storage.onChanged.addListener((changes: Record<string, chrome.storage.StorageChange>) => {
   if (changes.settings) settings = changes.settings.newValue ?? DEFAULT_SETTINGS;
