@@ -1,100 +1,166 @@
-.tmdb-overlay {
-  position: absolute;
-  background: rgba(20, 20, 20, 0.96);
-  color: #e5e5e5;
-  border-radius: 8px;
-  padding: 10px 14px;
-  min-width: 220px;
-  max-width: 280px;
+/* ─── TMDB 위젯 (Netflix 팝업 내부에 주입) ────────────────────────────────── */
+
+.tmdb-widget {
+  padding: 8px 12px 10px;
   font-family: "Netflix Sans", "Helvetica Neue", Arial, sans-serif;
+  animation: tmdb-rise 0.28s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+@keyframes tmdb-rise {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+/* ─── 구분선 ──────────────────────────────────────────────────────────────── */
+
+.tmdb-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.18) 30%,
+    rgba(255, 255, 255, 0.18) 70%,
+    transparent 100%
+  );
+  margin-bottom: 9px;
+}
+
+/* ─── 메인 행 ────────────────────────────────────────────────────────────── */
+
+.tmdb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ─── 원형 평점 링 ───────────────────────────────────────────────────────── */
+
+.tmdb-score-ring {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.tmdb-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 3;
+}
+
+.tmdb-ring-fill {
+  fill: none;
+  stroke: var(--rating-color, #ffd700);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.5s ease;
+}
+
+.tmdb-score-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 12px;
-  line-height: 1.4;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
-  pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  animation: tmdb-fadein 0.15s ease;
-  z-index: 99999;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.3px;
 }
 
-.tmdb-overlay--highlight {
-  border-color: var(--highlight-color, #ffd700);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), 0 0 12px color-mix(in srgb, var(--highlight-color, #ffd700) 40%, transparent);
-}
+/* ─── 정보 컬럼 ──────────────────────────────────────────────────────────── */
 
-@keyframes tmdb-fadein {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.tmdb-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.tmdb-badge {
-  font-size: 10px;
-  font-weight: 700;
-  color: #141414;
-  padding: 2px 6px;
-  border-radius: 4px;
-  letter-spacing: 0.3px;
-}
-
-.tmdb-media-type {
-  font-size: 10px;
-  color: #888;
-  margin-left: auto;
-}
-
-.tmdb-rating-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 5px;
+.tmdb-info-col {
+  flex: 1;
+  min-width: 0;
 }
 
 .tmdb-stars {
   color: #f5c518;
-  letter-spacing: 1px;
-  font-size: 13px;
-}
-
-.tmdb-score {
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
-}
-
-.tmdb-score--high {
-  color: var(--highlight-color, #ffd700);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin-bottom: 2px;
 }
 
 .tmdb-votes {
   font-size: 11px;
+  color: #aaa;
+  margin-bottom: 2px;
+}
+
+.tmdb-meta-row {
+  font-size: 11px;
   color: #888;
 }
 
-.tmdb-meta {
+/* ─── 강조 배지 ──────────────────────────────────────────────────────────── */
+
+.tmdb-highlight-badge {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #141414;
+  animation: tmdb-badge-pop 0.35s cubic-bezier(0.34, 1.6, 0.64, 1) both,
+             tmdb-pulse 2.5s 0.5s ease-in-out infinite;
+}
+
+@keyframes tmdb-badge-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+@keyframes tmdb-pulse {
+  0%, 100% { box-shadow: 0 0 0 0   color-mix(in srgb, var(--highlight-color) 70%, transparent); }
+  50%      { box-shadow: 0 0 0 5px transparent; }
+}
+
+/* ─── 장르 태그 ──────────────────────────────────────────────────────────── */
+
+.tmdb-genres {
   display: flex;
-  align-items: center;
-  gap: 5px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
-  font-size: 11px;
-  color: #aaa;
+  gap: 4px;
+  margin-top: 7px;
 }
 
-.tmdb-sep {
-  color: #555;
+.tmdb-genre-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ccc;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  letter-spacing: 0.2px;
+  transition: background 0.15s;
 }
 
-.tmdb-overview {
-  margin: 0;
-  font-size: 11px;
-  color: #bbb;
-  line-height: 1.5;
-  border-top: 1px solid rgba(255,255,255,0.07);
-  padding-top: 6px;
+/* ─── 고평점 강조 효과 ────────────────────────────────────────────────────── */
+
+.tmdb-widget--highlight .tmdb-score-ring {
+  filter: drop-shadow(0 0 6px var(--highlight-color))
+          drop-shadow(0 0 12px color-mix(in srgb, var(--highlight-color) 50%, transparent));
+  animation: tmdb-rise 0.28s cubic-bezier(0.34, 1.4, 0.64, 1) both,
+             tmdb-ring-glow 3s 0.5s ease-in-out infinite;
+}
+
+@keyframes tmdb-ring-glow {
+  0%, 100% { filter: drop-shadow(0 0 5px var(--highlight-color)); }
+  50%      { filter: drop-shadow(0 0 12px var(--highlight-color))
+                     drop-shadow(0 0 20px color-mix(in srgb, var(--highlight-color) 40%, transparent)); }
+}
+
+.tmdb-widget--highlight .tmdb-genre-tag {
+  background: color-mix(in srgb, var(--highlight-color) 12%, transparent);
+  border-color: color-mix(in srgb, var(--highlight-color) 30%, transparent);
+  color: color-mix(in srgb, var(--highlight-color) 80%, #fff);
+}
+
+/* ─── 팝업 테두리 글로우 (고평점) ────────────────────────────────────────── */
+
+.tmdb-popup--highlight {
+  outline: 1.5px solid color-mix(in srgb, var(--highlight-color) 60%, transparent) !important;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--highlight-color) 60%, transparent),
+              0 8px 40px rgba(0, 0, 0, 0.9) !important;
 }

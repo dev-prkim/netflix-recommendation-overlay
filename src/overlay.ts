@@ -1,58 +1,82 @@
+import { findInjectTarget } from "./selectors";
 import type { OverlayData, UserSettings } from "./types";
 
-const OVERLAY_ID = "tmdb-overlay";
+export const WIDGET_CLASS = "tmdb-widget";
+const POPUP_HIGHLIGHT_CLASS = "tmdb-popup--highlight";
 
-export function renderOverlay(anchor: HTMLElement, data: OverlayData, settings: UserSettings) {
-  removeOverlay();
+export function renderInPopup(popup: HTMLElement, data: OverlayData, settings: UserSettings) {
+  popup.querySelector(`.${WIDGET_CLASS}`)?.remove();
 
   const isHighlighted =
     data.rating >= settings.minRating && data.voteCount >= settings.minVoteCount;
 
+  const widget = document.createElement("div");
+  widget.className = isHighlighted
+    ? `${WIDGET_CLASS} ${WIDGET_CLASS}--highlight`
+    : WIDGET_CLASS;
+  widget.style.setProperty("--highlight-color", settings.highlightColor);
+  widget.style.setProperty("--rating-color", getRatingColor(data.rating));
+
+  widget.innerHTML = buildWidgetHTML(data, isHighlighted, settings);
+
+  findInjectTarget(popup).appendChild(widget);
+
+  if (isHighlighted) {
+    popup.style.setProperty("--highlight-color", settings.highlightColor);
+    popup.classList.add(POPUP_HIGHLIGHT_CLASS);
+  }
+}
+
+export function removeWidget(popup: HTMLElement) {
+  popup.querySelector(`.${WIDGET_CLASS}`)?.remove();
+  popup.classList.remove(POPUP_HIGHLIGHT_CLASS);
+}
+
+export function buildWidgetHTML(
+  data: OverlayData,
+  isHighlighted: boolean,
+  settings: UserSettings
+): string {
+  const circumference = 113.1; // 2π × r(18)
+  const filled = Math.min(data.rating / 10, 1) * circumference;
   const stars = ratingToStars(data.rating);
-  const voteFormatted = formatVoteCount(data.voteCount);
-  const genreText = data.genres.slice(0, 3).join(" · ");
+  const voteText = formatVoteCount(data.voteCount) + " 평가";
+  const genreTags = data.genres
+    .slice(0, 3)
+    .map((g) => `<span class="tmdb-genre-tag">${g}</span>`)
+    .join("");
+  const metaRow = [data.year, data.runtime].filter(Boolean).join(" · ");
 
-  const overlay = document.createElement("div");
-  overlay.id = OVERLAY_ID;
-  overlay.className = isHighlighted ? "tmdb-overlay tmdb-overlay--highlight" : "tmdb-overlay";
-  overlay.style.setProperty("--highlight-color", settings.highlightColor);
-
-  overlay.innerHTML = `
-    <div class="tmdb-header">
-      ${isHighlighted ? `<span class="tmdb-badge" style="background:${settings.highlightColor}">★ 추천</span>` : ""}
-      <span class="tmdb-media-type">${data.mediaType === "movie" ? "영화" : "시리즈"}</span>
+  return `
+    <div class="tmdb-divider"></div>
+    <div class="tmdb-row">
+      <div class="tmdb-score-ring" title="TMDB ${data.rating.toFixed(1)} / 10">
+        <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+          <circle cx="22" cy="22" r="18" class="tmdb-ring-bg"/>
+          <circle cx="22" cy="22" r="18" class="tmdb-ring-fill"
+            stroke-dasharray="${filled.toFixed(1)} ${circumference}"
+            transform="rotate(-90 22 22)"/>
+        </svg>
+        <span class="tmdb-score-num">${data.rating.toFixed(1)}</span>
+      </div>
+      <div class="tmdb-info-col">
+        <div class="tmdb-stars" aria-label="별점 ${stars}">${stars}</div>
+        <div class="tmdb-votes">${voteText}</div>
+        ${metaRow ? `<div class="tmdb-meta-row">${metaRow}</div>` : ""}
+      </div>
+      ${isHighlighted
+        ? `<span class="tmdb-highlight-badge" style="background:${settings.highlightColor}">★ 추천</span>`
+        : ""}
     </div>
-    <div class="tmdb-rating-row">
-      <span class="tmdb-stars">${stars}</span>
-      <span class="tmdb-score ${isHighlighted ? "tmdb-score--high" : ""}">${data.rating.toFixed(1)}</span>
-      <span class="tmdb-votes">(${voteFormatted})</span>
-    </div>
-    <div class="tmdb-meta">
-      <span class="tmdb-year">${data.year}</span>
-      <span class="tmdb-sep">·</span>
-      <span class="tmdb-runtime">${data.runtime}</span>
-      ${genreText ? `<span class="tmdb-sep">·</span><span class="tmdb-genre">${genreText}</span>` : ""}
-    </div>
-    ${data.overview ? `<p class="tmdb-overview">${truncate(data.overview, 80)}</p>` : ""}
+    ${genreTags ? `<div class="tmdb-genres">${genreTags}</div>` : ""}
   `;
-
-  positionOverlay(overlay, anchor);
-  document.body.appendChild(overlay);
 }
 
-export function removeOverlay() {
-  document.getElementById(OVERLAY_ID)?.remove();
-}
-
-export function positionOverlay(overlay: HTMLElement, anchor: HTMLElement) {
-  const rect = anchor.getBoundingClientRect();
-  const scrollY = window.scrollY;
-  const scrollX = window.scrollX;
-
-  overlay.style.position = "absolute";
-  overlay.style.top = `${rect.bottom + scrollY + 4}px`;
-  overlay.style.left = `${rect.left + scrollX}px`;
-  overlay.style.zIndex = "99999";
+export function getRatingColor(rating: number): string {
+  if (rating >= 8.0) return "#FFD700";
+  if (rating >= 6.5) return "#4CAF50";
+  if (rating >= 5.0) return "#FF9800";
+  return "#F44336";
 }
 
 export function ratingToStars(rating: number): string {
@@ -69,4 +93,17 @@ export function formatVoteCount(count: number): string {
 export function truncate(text: string, maxLen: number): string {
   if (text.length <= maxLen) return text;
   return text.slice(0, maxLen) + "…";
+}
+
+// 하위 호환 — 기존 테스트에서 참조
+export function positionOverlay(overlay: HTMLElement, anchor: HTMLElement) {
+  const rect = anchor.getBoundingClientRect();
+  overlay.style.position = "absolute";
+  overlay.style.top = `${rect.bottom + window.scrollY + 4}px`;
+  overlay.style.left = `${rect.left + window.scrollX}px`;
+  overlay.style.zIndex = "99999";
+}
+
+export function removeOverlay() {
+  document.getElementById("tmdb-overlay")?.remove();
 }
