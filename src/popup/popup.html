@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Netflix TMDB Settings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 300px;
+      background: #141414;
+      color: #e5e5e5;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 13px;
+    }
+
+    .header {
+      background: #e50914;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header h1 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.5px;
+    }
+
+    .content {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toggle-label {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .toggle {
+      position: relative;
+      width: 40px;
+      height: 22px;
+    }
+
+    .toggle input { display: none; }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: #444;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle input:checked + .toggle-track { background: #e50914; }
+
+    .toggle-track::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s;
+    }
+
+    .toggle input:checked + .toggle-track::after { transform: translateX(18px); }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      background: #2a2a2a;
+      border: 1px solid #444;
+      border-radius: 4px;
+      color: #e5e5e5;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="number"]:focus { border-color: #e50914; }
+
+    input[type="color"] {
+      width: 36px;
+      height: 32px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .hint {
+      font-size: 10px;
+      color: #666;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #2a2a2a;
+    }
+
+    .btn-save {
+      background: #e50914;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s;
+    }
+
+    .btn-save:hover { background: #f40612; }
+
+    .saved-msg {
+      text-align: center;
+      font-size: 11px;
+      color: #4caf50;
+      height: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Netflix TMDB Overlay</h1>
+  </div>
+
+  <div class="content">
+    <div class="toggle-row">
+      <span class="toggle-label">확장 프로그램 활성화</span>
+      <label class="toggle">
+        <input type="checkbox" id="enabled" />
+        <span class="toggle-track"></span>
+      </label>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="field">
+      <label>최소 평점 (강조 기준)</label>
+      <div class="field-row">
+        <input type="number" id="minRating" min="0" max="10" step="0.1" />
+        <span>/ 10</span>
+      </div>
+      <span class="hint">이 평점 이상일 때 강조 표시됩니다</span>
+    </div>
+
+    <div class="field">
+      <label>최소 투표 수 (강조 기준)</label>
+      <div class="field-row">
+        <input type="number" id="minVoteCount" min="0" step="100" />
+        <span>표</span>
+      </div>
+      <span class="hint">신뢰도 낮은 평점을 필터링합니다</span>
+    </div>
+
+    <div class="field">
+      <label>강조 색상</label>
+      <div class="field-row">
+        <input type="color" id="highlightColor" />
+        <span id="colorHex" style="font-size:12px;color:#aaa;">#FFD700</span>
+      </div>
+    </div>
+
+    <button class="btn-save" id="btnSave">저장</button>
+    <div class="saved-msg" id="savedMsg"></div>
+  </div>
+
+  <script type="module" src="popup.ts"></script>
+</body>
+</html>
